@@ -43,6 +43,19 @@ export default function Services() {
         'Prompt Engineering',
       ],
     },
+    {
+  name: 'AI Assistant',
+  icon: '/assets/ai-assistant-icon.png',
+  description: 'Developing smart AI assistants with voice interaction, intelligent task automation, and real-time AI capabilities.',
+  skills: [
+    'AI Assistant Development',
+    'Voice AI',
+    'AI Agents',
+    'Task Automation',
+    'API Integrations',
+    'Prompt Engineering',
+  ],
+},
   ];
 
   return (
