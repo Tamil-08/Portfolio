@@ -177,7 +177,7 @@ export default function ChatWidget({ onSend }) {
               <RobotIcon />
             </div>
             <div className="tamil-ai-heading">
-              <strong>TAMIL AI</strong>
+              <strong>TAMIL'S AI</strong>
               <div className="tamil-ai-subtitle">
                 AI Developer Assistant <span className="tamil-ai-online">● Online</span>
               </div>
