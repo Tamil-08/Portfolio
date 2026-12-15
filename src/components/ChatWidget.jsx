@@ -1,155 +1,311 @@
-import { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 
-const QUICK = [
-  "What are Tamil's skills?",
-  "Show me projects",
-  "Is Tamil available for work?",
-  "How to contact Tamil?",
-];
-
-// keyword -> answer (works for typed messages too)
-const KNOWLEDGE = [
-  {
-    keys: ["skill", "tech", "stack", "know"],
-    reply:
-      "Tamil is a Full Stack Developer: React, Node.js, Java, Spring Boot, MySQL, plus Generative AI APIs (Gemini, OpenAI) and AI agents. Click 'My Skills' to explore 👇",
-    go: "#services",
-  },
-  {
-    keys: ["project", "work", "built", "portfolio"],
-    reply: "Here are Tamil's projects 🚀 You can also see more on github.com/Tamil-08",
-    go: "#work",
-  },
-  {
-    keys: ["available", "hire", "job", "freelance", "fiverr", "open"],
-    reply:
-      "Yes! Tamil is open to Software Engineer / IT Support roles and freelance work (bug fixing, content writing). Use the Contact section 📩",
-    go: "#contact",
-  },
-  {
-    keys: ["contact", "email", "mail", "reach", "phone"],
-    reply: "You can reach Tamil through the Contact form below 📩",
-    go: "#contact",
-  },
-  {
-    keys: ["education", "college", "degree", "study"],
-    reply: "Tamil completed B.Sc. Computer Science at N.M.S.S.V.N College, Madurai, and a Full Stack course at BeeStrive Solutions.",
-    go: "#about",
-  },
-  {
-    keys: ["hi", "hello", "hey", "vanakkam"],
-    reply: "Vanakkam! 👋 Ask me about Tamil's skills, projects, or availability.",
-  },
-];
-
-const FALLBACK =
-  "I'm not sure about that 😅 Try asking about skills, projects, education, or contact. Or use the Contact section to message Tamil directly.";
-
-function getReply(text) {
-  const t = text.toLowerCase();
-  return KNOWLEDGE.find((k) => k.keys.some((key) => t.includes(key))) || { reply: FALLBACK };
-}
-
-export default function ChatWidget() {
-  const [open, setOpen] = useState(false);
+/**
+ * TAMIL AI — portfolio chat widget
+ *
+ * UI component only. Pass an onSend(message) prop to connect your AI backend.
+ * Example:
+ * <ChatWidget onSend={(message) => yourApiCall(message)} />
+ */
+export default function ChatWidget({ onSend }) {
+  const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState([
-    { from: "bot", text: "Hi! 👋 I'm Tamil's assistant. How can I help you?" },
-  ]);
-  const endRef = useRef(null);
+  const [messages, setMessages] = useState([]);
+  const [isSending, setIsSending] = useState(false);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, open]);
+  const suggestions = [
+    "Tell me about Tamil's projects",
+    "What technologies does he use?",
+    "Explain the distributed system",
+    "What makes Tamil a good developer?",
+  ];
 
-  const send = (text) => {
-    const q = text.trim();
-    if (!q) return;
-    const { reply, go } = getReply(q);
-    setMessages((m) => [...m, { from: "user", text: q }, { from: "bot", text: reply, go }]);
+  const sendMessage = async (value = input) => {
+    const message = value.trim();
+    if (!message || isSending) return;
+
+    setMessages((current) => [...current, { role: "user", text: message }]);
     setInput("");
-  };
-return (
-    <>
-      {open && (
-        <div className="fixed bottom-24 right-4 sm:right-6 z-[100] w-[calc(100vw-2rem)] sm:w-80 h-[28rem] max-h-[75vh] flex flex-col rounded-2xl overflow-hidden border border-gray-300 dark:border-white/30 bg-white dark:bg-darkTheme shadow-2xl">
-          {/* header */}
-          <div className="flex items-center justify-between px-4 py-3 bg-purple-600 text-white">
-            <div>
-              <p className="font-semibold text-sm">Tamil's Assistant</p>
-              <p className="text-xs opacity-80">Ask me anything 🌱</p>
-            </div>
-            <button onClick={() => setOpen(false)} aria-label="Close chat" className="text-lg leading-none">
-              ✕
-            </button>
-          </div>
 
-          {/* messages */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
-            {messages.map((m, i) => (
-              <div key={i} className={`flex flex-col ${m.from === "user" ? "items-end" : "items-start"}`}>
-                <div
-                  className={`px-3 py-2 rounded-2xl max-w-[85%] ${
-                    m.from === "user"
-                      ? "bg-purple-600 text-white"
-                      : "bg-gray-100 text-gray-800 dark:bg-white/10 dark:text-white"
-                  }`}
-                >
-                  {m.text}
+    if (!onSend) {
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: "The chat interface is ready. Connect your AI API through the onSend prop to enable live answers.",
+        },
+      ]);
+      return;
+    }
+
+    setIsSending(true);
+    try {
+      const reply = await onSend(message);
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text:
+            typeof reply === "string"
+              ? reply
+              : reply?.text || "I couldn't generate a response. Please try again.",
+        },
+      ]);
+    } catch (error) {
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: "Something went wrong. Please try again in a moment.",
+        },
+      ]);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  return (
+    <>
+      <style>{`
+        .tamil-ai-launcher {
+          position: fixed; right: 26px; bottom: 26px; z-index: 9998;
+          width: 66px; height: 66px; border-radius: 50%;
+          display: grid; place-items: center; cursor: pointer;
+          color: #061323; background: linear-gradient(145deg, #54efff, #078cff);
+          border: 1px solid rgba(125, 239, 255, .9);
+          box-shadow: 0 0 18px rgba(0, 190, 255, .65), 0 0 42px rgba(0, 125, 255, .25);
+          transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .tamil-ai-launcher:hover { transform: translateY(-3px); box-shadow: 0 0 24px rgba(0, 210, 255, .85); }
+        .tamil-ai-launcher svg { width: 29px; height: 29px; }
+        .tamil-ai-window {
+          position: fixed; right: 26px; bottom: 108px; z-index: 9999;
+          width: min(410px, calc(100vw - 28px)); height: min(620px, calc(100dvh - 140px));
+          display: flex; flex-direction: column; overflow: hidden;
+          color: #eaf7ff; background: rgba(3, 13, 29, .96);
+          border: 1px solid rgba(0, 195, 255, .7); border-radius: 22px;
+          box-shadow: 0 0 0 1px rgba(30, 139, 255, .15), 0 0 32px rgba(0, 160, 255, .22);
+          backdrop-filter: blur(18px);
+          animation: tamilAiIn .22s ease-out;
+        }
+        @keyframes tamilAiIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .tamil-ai-header {
+          display: flex; align-items: center; gap: 12px; padding: 17px 17px 15px;
+          border-bottom: 1px solid rgba(0, 195, 255, .35);
+          background: linear-gradient(110deg, rgba(0, 173, 255, .12), rgba(5, 17, 37, .3));
+        }
+        .tamil-ai-avatar {
+          flex: 0 0 48px; width: 48px; height: 48px; display: grid; place-items: center;
+          color: #52eaff; border: 1px solid #13bdf5; border-radius: 50%;
+          background: radial-gradient(circle at 50% 35%, #123b61, #07172b 70%);
+          box-shadow: 0 0 14px rgba(0, 190, 255, .25);
+        }
+        .tamil-ai-avatar svg { width: 27px; height: 27px; }
+        .tamil-ai-heading { min-width: 0; flex: 1; }
+        .tamil-ai-heading strong { display: block; font-size: 16px; letter-spacing: .08em; }
+        .tamil-ai-subtitle { margin-top: 4px; color: #a9c7dc; font-size: 12px; }
+        .tamil-ai-online { color: #35e7a0; }
+        .tamil-ai-close {
+          width: 34px; height: 34px; border: 0; border-radius: 9px;
+          color: #d9f5ff; background: transparent; font-size: 25px; cursor: pointer;
+        }
+        .tamil-ai-close:hover { background: rgba(255,255,255,.08); }
+        .tamil-ai-body { flex: 1; overflow-y: auto; padding: 18px 16px; scrollbar-width: thin; scrollbar-color: #12658c transparent; }
+        .tamil-ai-welcome { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; }
+        .tamil-ai-mini-avatar {
+          flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center;
+          color: #52eaff; background: #0b2944; border: 1px solid #087da9; border-radius: 50%;
+        }
+        .tamil-ai-mini-avatar svg { width: 18px; height: 18px; }
+        .tamil-ai-bubble {
+          max-width: 88%; padding: 12px 14px; border: 1px solid rgba(27, 128, 185, .35);
+          border-radius: 4px 16px 16px 16px; background: linear-gradient(145deg, #10233d, #0a192d);
+          color: #e8f5ff; font-size: 13px; line-height: 1.6;
+        }
+        .tamil-ai-bubble strong { color: #37dcff; font-weight: 600; }
+        .tamil-ai-section-label { margin: 0 0 10px 2px; color: #40dfff; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+        .tamil-ai-suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 18px; }
+        .tamil-ai-suggestion {
+          min-height: 62px; padding: 10px; text-align: left; cursor: pointer;
+          color: #dceeff; font-size: 12px; line-height: 1.45;
+          background: rgba(10, 34, 58, .8); border: 1px solid rgba(0, 194, 255, .7);
+          border-radius: 13px; transition: background .2s, transform .2s, border-color .2s;
+        }
+        .tamil-ai-suggestion:hover { background: rgba(0, 130, 190, .2); border-color: #63eaff; transform: translateY(-2px); }
+        .tamil-ai-message { display: flex; margin: 12px 0; }
+        .tamil-ai-message.user { justify-content: flex-end; }
+        .tamil-ai-message.assistant { align-items: flex-start; gap: 8px; }
+        .tamil-ai-message .tamil-ai-bubble { overflow-wrap: anywhere; }
+        .tamil-ai-message.user .tamil-ai-bubble {
+          color: #fff; border-color: rgba(0, 166, 255, .6);
+          border-radius: 15px 4px 15px 15px; background: linear-gradient(120deg, #087dd8, #0756ad);
+        }
+        .tamil-ai-typing { color: #8ebbd5; font-size: 12px; padding: 5px 0 0 42px; }
+        .tamil-ai-footer { padding: 12px 14px 13px; border-top: 1px solid rgba(0, 195, 255, .25); background: rgba(2, 10, 23, .8); }
+        .tamil-ai-input-wrap {
+          display: flex; align-items: center; gap: 8px; padding: 6px 7px 6px 13px;
+          border: 1px solid rgba(0, 194, 255, .75); border-radius: 15px;
+          background: rgba(7, 23, 42, .95); box-shadow: 0 0 14px rgba(0, 153, 255, .1);
+        }
+        .tamil-ai-input {
+          flex: 1; min-width: 0; padding: 9px 0; border: 0; outline: 0;
+          color: #f2fbff; background: transparent; font: inherit; font-size: 13px;
+        }
+        .tamil-ai-input::placeholder { color: #7894ad; }
+        .tamil-ai-send {
+          flex: 0 0 39px; width: 39px; height: 39px; display: grid; place-items: center;
+          border: 0; border-radius: 12px; color: #03172b; cursor: pointer;
+          background: linear-gradient(145deg, #54efff, #078cff); box-shadow: 0 0 14px rgba(0, 178, 255, .35);
+        }
+        .tamil-ai-send:disabled { opacity: .45; cursor: not-allowed; }
+        .tamil-ai-send svg { width: 19px; height: 19px; }
+        .tamil-ai-powered { margin-top: 9px; color: #718da7; text-align: center; font-size: 10px; letter-spacing: .04em; }
+        @media (max-width: 520px) {
+          .tamil-ai-window { right: 10px; bottom: 88px; width: calc(100vw - 20px); height: min(590px, calc(100dvh - 112px)); border-radius: 18px; }
+          .tamil-ai-launcher { right: 17px; bottom: 17px; width: 58px; height: 58px; }
+          .tamil-ai-header { padding: 14px; }
+          .tamil-ai-body { padding: 15px 12px; }
+          .tamil-ai-suggestions { gap: 7px; }
+          .tamil-ai-suggestion { min-height: 58px; padding: 8px; font-size: 11px; }
+        }
+      `}</style>
+
+      {isOpen && (
+        <section className="tamil-ai-window" aria-label="Tamil AI chat assistant">
+          <header className="tamil-ai-header">
+            <div className="tamil-ai-avatar" aria-hidden="true">
+              <RobotIcon />
+            </div>
+            <div className="tamil-ai-heading">
+              <strong>TAMIL AI</strong>
+              <div className="tamil-ai-subtitle">
+                AI Developer Assistant <span className="tamil-ai-online">● Online</span>
+              </div>
+            </div>
+            <button
+              className="tamil-ai-close"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close chat"
+              type="button"
+            >
+              ×
+            </button>
+          </header>
+
+          <div className="tamil-ai-body">
+            <div className="tamil-ai-welcome">
+              <div className="tamil-ai-mini-avatar" aria-hidden="true"><RobotIcon /></div>
+              <div className="tamil-ai-bubble">
+                Hello! I'm <strong>Tamil's AI assistant.</strong> 👋
+                <br />
+                Ask me anything about his projects, skills, or technologies.
+              </div>
+            </div>
+
+            {messages.length === 0 && (
+              <>
+                <p className="tamil-ai-section-label">✦ &nbsp; TRY ASKING</p>
+                <div className="tamil-ai-suggestions">
+                  {suggestions.map((suggestion) => (
+                    <button
+                      className="tamil-ai-suggestion"
+                      key={suggestion}
+                      type="button"
+                      onClick={() => sendMessage(suggestion)}
+                    >
+                      {suggestion} &nbsp;›
+                    </button>
+                  ))}
                 </div>
-                {m.go && (
-                  <a
-                    href={m.go}
-                    onClick={() => setOpen(false)}
-                    className="text-xs text-purple-500 mt-1 underline"
-                  >
-                    Take me there →
-                  </a>
+              </>
+            )}
+
+            {messages.map((message, index) => (
+              <div className={`tamil-ai-message ${message.role}`} key={`${message.role}-${index}`}>
+                {message.role === "assistant" && (
+                  <div className="tamil-ai-mini-avatar" aria-hidden="true"><RobotIcon /></div>
                 )}
+                <div className="tamil-ai-bubble">{message.text}</div>
               </div>
             ))}
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              {QUICK.map((q) => (
-                <button
-                  key={q}
-                  onClick={() => send(q)}
-                  className="text-xs px-3 py-1 rounded-full border border-purple-500 text-purple-600 dark:text-purple-300 hover:bg-purple-600 hover:text-white transition"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-            <div ref={endRef} />
+            {isSending && <div className="tamil-ai-typing">TAMIL AI is thinking…</div>}
           </div>
 
-          {/* input */}
-          <div className="flex gap-2 p-3 border-t border-gray-200 dark:border-white/20">
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && send(input)}
-              placeholder="Type your question..."
-              className="flex-1 px-3 py-2 text-sm rounded-full border border-gray-300 dark:border-white/30 bg-transparent outline-none focus:border-purple-500"
-            />
-            <button
-              onClick={() => send(input)}
-              className="px-4 rounded-full bg-purple-600 text-white text-sm hover:bg-purple-700 transition"
+          <footer className="tamil-ai-footer">
+            <form
+              className="tamil-ai-input-wrap"
+              onSubmit={(event) => {
+                event.preventDefault();
+                sendMessage();
+              }}
             >
-              Send
-            </button>
-          </div>
-        </div>
+              <input
+                className="tamil-ai-input"
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                placeholder="Ask me anything..."
+                aria-label="Message Tamil AI"
+              />
+              <button className="tamil-ai-send" type="submit" disabled={!input.trim() || isSending} aria-label="Send message">
+                <SendIcon />
+              </button>
+            </form>
+            <div className="tamil-ai-powered">✦ &nbsp; AI DEVELOPER ASSISTANT</div>
+          </footer>
+        </section>
       )}
 
-      {/* floating button */}
       <button
-        onClick={() => setOpen(!open)}
-        aria-label="Open chat"
-        className="fixed bottom-6 right-4 sm:right-6 z-[100] w-14 h-14 rounded-full bg-purple-600 text-white text-2xl shadow-xl hover:scale-110 duration-300 flex items-center justify-center"
+        className="tamil-ai-launcher"
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-label={isOpen ? "Close Tamil AI chat" : "Open Tamil AI chat"}
+        aria-expanded={isOpen}
       >
-        {open ? "✕" : "💬"}
+        {isOpen ? <CloseIcon /> : <ChatIcon />}
       </button>
     </>
+  );
+}
+
+function RobotIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 3v2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="12" cy="2.3" r="1.1" fill="currentColor" />
+      <rect x="4" y="6" width="16" height="13" rx="4" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M2.5 10v5M21.5 10v5M8 22h8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="9" cy="12" r="1.1" fill="currentColor" />
+      <circle cx="15" cy="12" r="1.1" fill="currentColor" />
+      <path d="M9 15.5c1.7 1.2 4.3 1.2 6 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function ChatIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-3.5 2v-5.1A7.5 7.5 0 1 1 20 11.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="8.5" cy="11.5" r="1" fill="currentColor" />
+      <circle cx="12.5" cy="11.5" r="1" fill="currentColor" />
+      <circle cx="16.5" cy="11.5" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z" fill="currentColor" />
+      <path d="m10.1 13.9 4.5-4.5" stroke="#0878c7" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
   );
 }
