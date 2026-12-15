@@ -7,6 +7,7 @@ import Header from './components/Header'
 import Navbar from './components/Navbar'
 import LenisScroll from './components/LenisScroll'
 import Certifications from './components/Certifications'
+import ChatWidget from './components/ChatWidget'
 
 export default function App() {
     return (
@@ -20,6 +21,7 @@ export default function App() {
             <Certifications/>
             <Contact />
             <Footer />
+            <ChatWidget />
         </>
     )
 }
